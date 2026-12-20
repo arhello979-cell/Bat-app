@@ -1,0 +1,1261 @@
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import {
+  RotateCcw,
+  Upload,
+  ChevronDown,
+  ChevronUp,
+  SlidersHorizontal,
+  Sparkles,
+  ExternalLink,
+  X,
+} from 'lucide-react';
+
+interface ViewPreset {
+  id: string;
+  label: string;
+  lon: number;
+  lat: number;
+  fov: number;
+}
+
+interface Hotspot3D {
+  id: string;
+  title: string;
+  subtitle: string;
+  detail: string;
+  problemSummary?: string;
+  incidentSummary?: string;
+  decisions?: string[];
+  sourceUrl?: string;
+  sourceLabel?: string;
+  lon: number;
+  lat: number;
+  fov: number;
+  tone: 'amber' | 'rose' | 'cyan';
+}
+
+const SCENE_TECHFEST_COMBINED = '/src/assets/images/batshield_techfest_banner_updated_1797402606216.jpg';
+const SCENE_TOTO_BLAST = '/assets/aistudio/Delhi_battey_blast__ToTo__9c68eb51.webp';
+const SCENE_TOTO_RAGHUBIR = '/assets/aistudio/image_95cb6294.png';
+const SCENE_TOTO_RUNNING = '/src/assets/images/toto_running_blast_3d_1797404573741.jpg';
+const SCENE_INVERTER_BLAST = '/assets/aistudio/Gemini_generated_inverter_battery_blast_image_887b497e.png';
+const SCENE_SHIELD_WIDE = '/src/assets/images/batshield_shield_wide_3d_1797353284661.jpg';
+
+const VIEW_PRESETS: ViewPreset[] = [
+  { id: 'techfest', label: '1. Techfest Hall', lon: 0, lat: 0, fov: 50 },
+  { id: 'toto', label: '2. Toto Hazard', lon: 60, lat: 0, fov: 50 },
+  { id: 'toto-raghubir', label: '3. ToTo Battery Blast', lon: 120, lat: 0, fov: 50 },
+  { id: 'toto-running', label: '4. ToTo Battery Blast While Running', lon: 180, lat: 0, fov: 50 },
+  { id: 'inverter', label: '5. Inverter Blast', lon: 240, lat: 2, fov: 52 },
+  { id: 'shield', label: '6. B.A.T.S.H.I.E.L.D.', lon: 300, lat: 0, fov: 50 },
+  { id: 'sky', label: '7. Techfest Sky', lon: 330, lat: 25, fov: 82 },
+];
+
+const HOTSPOTS_3D: Hotspot3D[] = [
+  {
+    id: 'hs-techfest-hall',
+    title: 'Science & Techfest 2026–27',
+    subtitle: 'Combined Exhibition Showcase',
+    detail:
+      'Unified Techfest pavilion bringing together real-world Toto & Inverter battery hazards alongside the non-invasive B.A.T.S.H.I.E.L.D. protective dome.',
+    lon: 0,
+    lat: 12,
+    fov: 50,
+    tone: 'cyan',
+  },
+  {
+    id: 'hs-toto-risk',
+    title: 'Toto Battery Blast',
+    subtitle: 'E-Rickshaw Charging Fire Risk',
+    detail:
+      'Unregulated e-rickshaw charging setups often rely on cheap lead-acid batteries, poor-tolerance chargers, and loose wiring without internal protection.',
+    problemSummary:
+      'Unregulated e-rickshaw charging setups often rely on cheap lead-acid batteries, poor-tolerance chargers, and loose wiring without internal protection, creating severe overnight overheating, gas buildup, and short-circuit fire hazards. B.A.T.S.H.I.E.L.D. solves this with an external, non-invasive multi-sensor layer that detects early thermal, gas, and electrical anomalies, triggers immediate warnings, and automatically cuts off charging power before catastrophic fires erupt.',
+    incidentSummary:
+      'A 4 am short-circuit fire at an illegal, unventilated Vishwas Nagar e-rickshaw charging unit in East Delhi killed four sleeping drivers and injured two, fueled by wet lead-acid batteries and dangling wires.',
+    decisions: [
+      'Separate sleeping quarters from battery charging bays and enforce cross-ventilation.',
+      'Eliminate dangling wires and substandard chargers; use properly rated breakers and insulated terminals.',
+      'Deploy B.A.T.S.H.I.E.L.D. external thermal, gas, and electrical anomaly monitoring with automatic overnight cutoff.',
+    ],
+    sourceUrl:
+      'https://indianexpress.com/article/cities/delhi/4-e-rickshaw-drivers-die-fire-charging-unit-vishwas-nagar-area-of-east-delhis-shahdara-10984178/',
+    sourceLabel: 'The Indian Express Report',
+    lon: 60,
+    lat: 12,
+    fov: 50,
+    tone: 'rose',
+  },
+  {
+    id: 'hs-toto-raghubir',
+    title: 'ToTo Battery Blast',
+    subtitle: 'Raghubir Nagar Residential Fire Risk',
+    detail:
+      'Charging e-rickshaw batteries inside residential or storage spaces in crowded neighborhoods creates severe fire and blast hazards when thermal buildup or electrical faults go unmonitored.',
+    problemSummary:
+      'Charging e-rickshaw batteries inside residential or storage spaces in crowded neighborhoods creates severe fire and blast hazards when thermal buildup or electrical faults go unmonitored. B.A.T.S.H.I.E.L.D. addresses this with a non-invasive external safety layer that detects early warning signs, triggers alerts, and cuts charging power before a battery explodes.',
+    incidentSummary:
+      "An early-morning e-rickshaw battery explosion in West Delhi's Raghubir Nagar sparked a building fire that killed a 17-year-old and a 38-year-old man, highlighting unsafe residential charging risks.",
+    decisions: [
+      'Prohibit overnight e-rickshaw battery charging inside enclosed residential hallways, stairwells, or ground-floor living rooms.',
+      'Use dedicated outdoor or fire-isolated ventilated charging zones equipped with MCB/RCCB surge protection.',
+      'Install B.A.T.S.H.I.E.L.D. non-invasive thermal, gas, and electrical cutoff monitoring to halt charging before blast escalation.',
+    ],
+    sourceUrl:
+      'https://www.newindianexpress.com/cities/delhi/2026/Aug/18/e-rickshaw-battery-blast-kills-two-in-west-delhi-raises-safety-concerns',
+    sourceLabel: 'The New Indian Express Report',
+    lon: 120,
+    lat: 12,
+    fov: 50,
+    tone: 'rose',
+  },
+  {
+    id: 'hs-toto-running',
+    title: 'ToTo Battery Blast While Running',
+    subtitle: 'In-Motion Multi-Battery Fault Risk',
+    detail:
+      'Unmonitored multi-battery packs in e-rickshaws can suffer sudden internal faults, thermal buildup, or gas accumulation during operation without prior warning to the driver.',
+    problemSummary:
+      'Unmonitored multi-battery packs in e-rickshaws can suffer sudden internal faults, thermal buildup, or gas accumulation during operation without prior warning to the driver. B.A.T.S.H.I.E.L.D. provides non-invasive external observation, early danger alerts, and automatic protection to detect abnormal battery behavior before a catastrophic blast occurs.',
+    incidentSummary:
+      'A moving e-rickshaw exploded in English Bazar, Malda, killing its 26-year-old driver, with preliminary findings pointing to two of its four batteries exploding.',
+    decisions: [
+      'Continuously monitor all four battery modules during live driving for sudden thermal spikes, swelling pressure, or hydrogen gas venting.',
+      'Never mix old, damaged, or mismatched batteries in a series bank, and check under-seat vents for trapped gas.',
+      'Equip the e-rickshaw with B.A.T.S.H.I.E.L.D. real-time driver alerts and an automatic high-current disconnect to stop power flow before an explosion.',
+    ],
+    sourceUrl:
+      'https://timesofindia.indiatimes.com/city/kolkata/explosion-in-e-rickshaw-kills-driver-in-west-bengals-malda/articleshow/76748853.cms',
+    sourceLabel: 'The Times of India Report',
+    lon: 180,
+    lat: 12,
+    fov: 50,
+    tone: 'rose',
+  },
+  {
+    id: 'hs-inverter-risk',
+    title: 'Inverter Battery Blast',
+    subtitle: 'Indoor Fire & Explosion Risk',
+    detail:
+      'Home inverters and batteries face deadly fire and explosion risks from poor maintenance, overloading, low water levels, faulty wiring, and poor ventilation.',
+    problemSummary:
+      'Home inverters and batteries face deadly fire and explosion risks from poor maintenance, overloading, low water levels, faulty wiring, and poor ventilation. Because household batteries often lack continuous external safety oversight, overheating and gas buildup can escalate unnoticed. B.A.T.S.H.I.E.L.D. addresses this gap with non-invasive multi-parameter monitoring, early warnings, automatic cutoff protection, and a companion health dashboard.',
+    incidentSummary:
+      'An early-morning inverter and battery explosion in Delhi sparked a house fire—linked to poor maintenance, overloading, and wiring/ventilation lapses—trapping a family of four in heavy smoke with fatal results.',
+    decisions: [
+      'Install inverter and battery units in well-ventilated spaces away from bedrooms and exits.',
+      'Maintain distilled water levels, inspect wiring joints, and avoid circuit overloading.',
+      'Add continuous external thermal, hydrogen gas, and automatic cutoff protection.',
+    ],
+    sourceUrl:
+      'https://www.indiatvnews.com/technology/news/4-people-died-in-delhi-due-to-an-inverter-explosion-are-you-also-making-these-mistakes-2024-06-26-938941',
+    sourceLabel: 'India TV News Report (June 26, 2024)',
+    lon: 240,
+    lat: 15,
+    fov: 52,
+    tone: 'rose',
+  },
+  {
+    id: 'hs-shield-core',
+    title: 'B.A.T.S.H.I.E.L.D. Core',
+    subtitle: 'RoT dT/dt · MQ-8 · FSR · ESP32 · 60°C Cutoff',
+    detail:
+      'Non-invasive external protection bridging e-rickshaws and home inverter packs with multi-sensor observation and an independent 60°C mechanical fail-safe cutoff.',
+    lon: 300,
+    lat: 11,
+    fov: 50,
+    tone: 'amber',
+  },
+];
+
+function createEmberTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(255, 246, 210, 1)');
+    grad.addColorStop(0.28, 'rgba(245, 178, 52, 0.92)');
+    grad.addColorStop(0.65, 'rgba(217, 119, 6, 0.35)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 64, 64);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Generates an expansive nocturnal stormy sky dome texture with Techfest cyan/amber
+ * architectural ceiling glow so the 360° environment feels vast and cohesive.
+ */
+function createStormSkyTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 2048;
+  canvas.height = 1024;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const bg = ctx.createLinearGradient(0, 0, 0, 1024);
+    bg.addColorStop(0, '#04070e');
+    bg.addColorStop(0.30, '#091220');
+    bg.addColorStop(0.48, '#121d30');
+    bg.addColorStop(0.55, '#14171f');
+    bg.addColorStop(0.7, '#080b12');
+    bg.addColorStop(1, '#040508');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 2048, 1024);
+
+    // Soft volumetric storm clouds + subtle cyan/gold Techfest dome reflections
+    for (let i = 0; i < 120; i++) {
+      const cx = Math.random() * 2048;
+      const cy = 90 + Math.random() * 380;
+      const r = 80 + Math.random() * 190;
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+      const shade = 14 + Math.floor(Math.random() * 20);
+      g.addColorStop(0, `rgba(${shade}, ${shade + 9}, ${shade + 22}, 0.28)`);
+      g.addColorStop(1, 'rgba(7, 9, 14, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+    }
+
+    // Techfest cyan & amber architectural ceiling light ribs
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.14)';
+    ctx.lineWidth = 2;
+    for (let x = 0; x <= 2048; x += 256) {
+      ctx.beginPath();
+      ctx.moveTo(x, 40);
+      ctx.lineTo(x + 128, 430);
+      ctx.stroke();
+    }
+
+    const glow = ctx.createRadialGradient(1024, 535, 20, 1024, 535, 680);
+    glow.addColorStop(0, 'rgba(245, 158, 11, 0.14)');
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 250, 2048, 600);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Generates a dark reflective Techfest stage floor with subtle cyan/amber PCB circuit grid traces.
+ */
+function createGroundTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 1024;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#070a11';
+    ctx.fillRect(0, 0, 1024, 1024);
+
+    // Architectural floor grid
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.10)';
+    ctx.lineWidth = 1;
+    const step = 64;
+    for (let i = 0; i <= 1024; i += step) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i, 1024);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(0, i);
+      ctx.lineTo(1024, i);
+      ctx.stroke();
+    }
+
+    // Subtle amber/cyan PCB trace accents
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.14)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(128, 128);
+    ctx.lineTo(384, 128);
+    ctx.lineTo(448, 192);
+    ctx.lineTo(768, 192);
+    ctx.moveTo(256, 768);
+    ctx.lineTo(512, 768);
+    ctx.lineTo(576, 704);
+    ctx.lineTo(896, 704);
+    ctx.stroke();
+
+    const rad = ctx.createRadialGradient(512, 512, 30, 512, 512, 500);
+    rad.addColorStop(0, 'rgba(34, 211, 238, 0.06)');
+    rad.addColorStop(0.55, 'rgba(245, 158, 11, 0.04)');
+    rad.addColorStop(1, 'rgba(7, 9, 14, 0.92)');
+    ctx.fillStyle = rad;
+    ctx.fillRect(0, 0, 1024, 1024);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(12, 12);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Builds a feathered high-clarity CanvasTexture for curved 3D vista arcs so the edges
+ * dissolve smoothly into the surrounding 3D nocturnal atmosphere with zero hard seams.
+ */
+function buildFeatheredVistaTexture(
+  img: HTMLImageElement,
+  maxAniso: number
+): { tex: THREE.CanvasTexture; aspect: number } {
+  const natW = img.naturalWidth || 1408;
+  const natH = img.naturalHeight || 792;
+  const maxDim = 2048;
+  const scale = Math.min(1, maxDim / Math.max(natW, natH));
+  const w = Math.max(2, Math.round(natW * scale));
+  const h = Math.max(2, Math.round(natH * scale));
+  const aspect = natW / natH;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.drawImage(img, 0, 0, w, h);
+
+    // Apply soft alpha feather mask along left/right and top/bottom edges
+    ctx.globalCompositeOperation = 'destination-in';
+
+    // Horizontal feather
+    const hMask = ctx.createLinearGradient(0, 0, w, 0);
+    hMask.addColorStop(0, 'rgba(0,0,0,0)');
+    hMask.addColorStop(0.08, 'rgba(0,0,0,1)');
+    hMask.addColorStop(0.92, 'rgba(0,0,0,1)');
+    hMask.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = hMask;
+    ctx.fillRect(0, 0, w, h);
+
+    // Vertical feather
+    const vMask = ctx.createLinearGradient(0, 0, 0, h);
+    vMask.addColorStop(0, 'rgba(0,0,0,0)');
+    vMask.addColorStop(0.08, 'rgba(0,0,0,1)');
+    vMask.addColorStop(0.92, 'rgba(0,0,0,1)');
+    vMask.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = vMask;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true;
+  tex.anisotropy = maxAniso;
+  tex.needsUpdate = true;
+  return { tex, aspect };
+}
+
+function sphericalToCartesian(lonDeg: number, latDeg: number, radius: number, out: THREE.Vector3) {
+  const phi = THREE.MathUtils.degToRad(90 - latDeg);
+  const theta = THREE.MathUtils.degToRad(lonDeg);
+  out.set(
+    radius * Math.sin(phi) * Math.cos(theta),
+    radius * Math.cos(phi),
+    radius * Math.sin(phi) * Math.sin(theta)
+  );
+  return out;
+}
+
+export function PanoramaStage() {
+  const mountRef = useRef<HTMLDivElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const hotspotElsRef = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  const [activePreset, setActivePreset] = useState<string>('techfest');
+  const [selectedHotspot, setSelectedHotspot] = useState<Hotspot3D | null>(null);
+  const [autoDrift, setAutoDrift] = useState<boolean>(true);
+  const [controlsOpen, setControlsOpen] = useState<boolean>(true);
+  const [customImageName, setCustomImageName] = useState<string | null>(null);
+  const [webglFallback, setWebglFallback] = useState<boolean>(false);
+  const [textureStatus, setTextureStatus] = useState<'loading' | 'ready' | 'error'>('ready');
+
+  const autoDriftRef = useRef<boolean>(true);
+  const controlsOpenRef = useRef<boolean>(true);
+  const targetRef = useRef({ lon: 0, lat: 0, fov: 50 });
+  const currentRef = useRef({ lon: 0, lat: 0, fov: 50 });
+  const loadCustomPanoRef = useRef<((url: string) => void) | null>(null);
+  const restoreDefaultWorldRef = useRef<(() => void) | null>(null);
+  const objectUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    controlsOpenRef.current = controlsOpen;
+  }, [controlsOpen]);
+
+  useEffect(() => {
+    autoDriftRef.current = autoDrift;
+  }, [autoDrift]);
+
+  useEffect(() => {
+    const container = mountRef.current;
+    if (!container) return;
+
+    let isSoftwareGl = false;
+    try {
+      const probeCanvas = document.createElement('canvas');
+      const gl = probeCanvas.getContext('webgl2') || probeCanvas.getContext('webgl');
+      if (!gl) {
+        setWebglFallback(true);
+        return;
+      }
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+      const gpu = String(gl.getParameter(param));
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      isSoftwareGl = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+    } catch {
+      setWebglFallback(true);
+      return;
+    }
+
+    const width = container.clientWidth || window.innerWidth;
+    const height = container.clientHeight || window.innerHeight;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x07090e);
+    scene.fog = new THREE.FogExp2(0x07090e, 0.0028);
+
+    const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 1400);
+    camera.position.set(0, 0, 0.01);
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: !isSoftwareGl,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      setWebglFallback(true);
+      return;
+    }
+
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(width, height);
+    renderer.domElement.style.display = 'block';
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
+    renderer.domElement.style.touchAction = 'none';
+    container.appendChild(renderer.domElement);
+
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const envTex = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envTex;
+    pmremGenerator.dispose();
+
+    const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x1e1b18, 0.85);
+    scene.add(hemiLight);
+    const keyLight = new THREE.DirectionalLight(0xfbbf24, 1.8);
+    keyLight.position.set(40, 60, 25);
+    scene.add(keyLight);
+
+    const handleContextLost = (e: Event) => {
+      e.preventDefault();
+      setWebglFallback(true);
+    };
+    const handleContextRestored = () => {
+      setWebglFallback(false);
+    };
+    renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
+    renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored);
+
+    // 1. Vast Outer Storm Sky Sphere (R = 560)
+    const skyGeo = new THREE.SphereGeometry(560, 64, 48);
+    skyGeo.scale(-1, 1, 1);
+    const stormSkyTex = createStormSkyTexture();
+    const skyMat = new THREE.MeshBasicMaterial({ map: stormSkyTex, fog: false });
+    const skyMesh = new THREE.Mesh(skyGeo, skyMat);
+    scene.add(skyMesh);
+
+    // 2. Expansive Cobblestone & Horizon Ground Plane (R = 420 at y = -36)
+    const groundGeo = new THREE.CircleGeometry(420, 64);
+    groundGeo.rotateX(-Math.PI / 2);
+    const groundTex = createGroundTexture();
+    groundTex.anisotropy = maxAniso;
+    const groundMat = new THREE.MeshStandardMaterial({
+      map: groundTex,
+      roughness: 0.88,
+      metalness: 0.12,
+    });
+    const groundMesh = new THREE.Mesh(groundGeo, groundMat);
+    groundMesh.position.y = -36;
+    scene.add(groundMesh);
+
+    // 3. Expansive 3D Vista Ring: Six High-Clarity Curved Panoramic Arcs at R = 215
+    const VISTA_RADIUS = 215;
+    const ARC_SPAN_DEG = 56;
+    const vistaGroup = new THREE.Group();
+    scene.add(vistaGroup);
+
+    const vistaSpecs = [
+      { id: 'techfest', url: SCENE_TECHFEST_COMBINED, centerLon: 0, height: 104 },
+      { id: 'toto', url: SCENE_TOTO_BLAST, centerLon: 60, height: 112 },
+      { id: 'toto-raghubir', url: SCENE_TOTO_RAGHUBIR, centerLon: 120, height: 112 },
+      { id: 'toto-running', url: SCENE_TOTO_RUNNING, centerLon: 180, height: 112 },
+      { id: 'inverter', url: SCENE_INVERTER_BLAST, centerLon: 240, height: 116 },
+      { id: 'shield', url: SCENE_SHIELD_WIDE, centerLon: 300, height: 104 },
+    ];
+
+    const vistaGeos: THREE.CylinderGeometry[] = [];
+    const vistaMats: THREE.MeshBasicMaterial[] = [];
+    const vistaTextures: THREE.Texture[] = [];
+
+    vistaSpecs.forEach((spec) => {
+      const mat = new THREE.MeshBasicMaterial({
+        transparent: true,
+        opacity: 1,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        fog: false,
+      });
+      vistaMats.push(mat);
+
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const { tex, aspect } = buildFeatheredVistaTexture(img, maxAniso);
+        const arcLength = spec.height * aspect;
+        const spanRad = Math.min(
+          THREE.MathUtils.degToRad(ARC_SPAN_DEG),
+          arcLength / VISTA_RADIUS
+        );
+        const centerTheta = THREE.MathUtils.degToRad(spec.centerLon - 90);
+        const thetaStart = centerTheta - spanRad / 2;
+
+        const geo = new THREE.CylinderGeometry(
+          VISTA_RADIUS,
+          VISTA_RADIUS,
+          spec.height,
+          48,
+          1,
+          true,
+          thetaStart,
+          spanRad
+        );
+        geo.scale(-1, 1, 1);
+
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.y = 4;
+        vistaGroup.add(mesh);
+
+        vistaGeos.push(geo);
+        vistaTextures.push(tex);
+        mat.map = tex;
+        mat.needsUpdate = true;
+      };
+      img.src = spec.url;
+    });
+
+    // Optional single-sphere override when user uploads a custom 360° equirectangular image
+    const customSphereGeo = new THREE.SphereGeometry(480, 64, 48);
+    customSphereGeo.scale(-1, 1, 1);
+    const customSphereMat = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false });
+    const customSphereMesh = new THREE.Mesh(customSphereGeo, customSphereMat);
+    customSphereMesh.visible = false;
+    scene.add(customSphereMesh);
+    let customPanoTex: THREE.Texture | null = null;
+
+    loadCustomPanoRef.current = (url: string) => {
+      setTextureStatus('loading');
+      const loader = new THREE.TextureLoader();
+      loader.load(
+        url,
+        (tex) => {
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.minFilter = THREE.LinearMipmapLinearFilter;
+          tex.magFilter = THREE.LinearFilter;
+          tex.anisotropy = maxAniso;
+          tex.needsUpdate = true;
+          if (customPanoTex) customPanoTex.dispose();
+          customPanoTex = tex;
+          customSphereMat.map = tex;
+          customSphereMat.needsUpdate = true;
+          customSphereMesh.visible = true;
+          vistaGroup.visible = false;
+          setTextureStatus('ready');
+          if (objectUrlRef.current && objectUrlRef.current !== url) {
+            URL.revokeObjectURL(objectUrlRef.current);
+          }
+          objectUrlRef.current = url;
+        },
+        undefined,
+        () => setTextureStatus('error')
+      );
+    };
+
+    restoreDefaultWorldRef.current = () => {
+      customSphereMesh.visible = false;
+      vistaGroup.visible = true;
+      setCustomImageName(null);
+    };
+
+    // 4. Spatial 3D Telemetry Beacons & Architectural Orbit Ring
+    const hotspotGroup = new THREE.Group();
+    scene.add(hotspotGroup);
+
+    const beaconGeo = new THREE.OctahedronGeometry(1.5, 0);
+    const ringGeo = new THREE.TorusGeometry(2.6, 0.09, 12, 36);
+    const beaconMaterials: THREE.MeshStandardMaterial[] = [];
+    const ringMaterials: THREE.MeshStandardMaterial[] = [];
+    const hotspotAnchors: {
+      data: Hotspot3D;
+      worldPos: THREE.Vector3;
+      beacon: THREE.Group;
+    }[] = [];
+
+    HOTSPOTS_3D.forEach((hs) => {
+      const colorHex =
+        hs.tone === 'rose' ? 0xf43f5e : hs.tone === 'cyan' ? 0x22d3ee : 0xf59e0b;
+      const bMat = new THREE.MeshStandardMaterial({
+        color: colorHex,
+        emissive: colorHex,
+        emissiveIntensity: 0.75,
+        metalness: 0.85,
+        roughness: 0.2,
+      });
+      const rMat = new THREE.MeshStandardMaterial({
+        color: 0xfef3c7,
+        emissive: colorHex,
+        emissiveIntensity: 0.45,
+        metalness: 0.9,
+        roughness: 0.15,
+        transparent: true,
+        opacity: 0.85,
+      });
+      beaconMaterials.push(bMat);
+      ringMaterials.push(rMat);
+
+      const group = new THREE.Group();
+      const beaconMesh = new THREE.Mesh(beaconGeo, bMat);
+      const ringMesh = new THREE.Mesh(ringGeo, rMat);
+      group.add(beaconMesh);
+      group.add(ringMesh);
+
+      const worldPos = sphericalToCartesian(hs.lon, hs.lat, 168, new THREE.Vector3());
+      group.position.copy(worldPos);
+      group.lookAt(0, 0, 0);
+      hotspotGroup.add(group);
+      hotspotAnchors.push({ data: hs, worldPos, beacon: group });
+    });
+
+    // Large architectural perimeter telemetry ring in the expansive courtyard
+    const orbitArcGeo = new THREE.TorusGeometry(180, 0.12, 8, 128);
+    const orbitArcMat = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.35,
+      metalness: 0.9,
+      roughness: 0.2,
+      transparent: true,
+      opacity: 0.28,
+    });
+    const orbitArcMesh = new THREE.Mesh(orbitArcGeo, orbitArcMat);
+    orbitArcMesh.rotation.x = Math.PI / 2;
+    orbitArcMesh.position.y = -32;
+    scene.add(orbitArcMesh);
+
+    // 5. Spacious Floating Golden Ember Particles spanning R = 35..170
+    const EMBER_COUNT = 220;
+    const emberPositions = new Float32Array(EMBER_COUNT * 3);
+    const emberMeta = new Float32Array(EMBER_COUNT * 4);
+    for (let i = 0; i < EMBER_COUNT; i++) {
+      const r = 35 + Math.random() * 135;
+      const angle = Math.random() * Math.PI * 2;
+      const y = -32 + Math.random() * 95;
+      emberPositions[i * 3] = Math.cos(angle) * r;
+      emberPositions[i * 3 + 1] = y;
+      emberPositions[i * 3 + 2] = Math.sin(angle) * r;
+      emberMeta[i * 4] = r;
+      emberMeta[i * 4 + 1] = angle;
+      emberMeta[i * 4 + 2] = 2.2 + Math.random() * 4.5;
+      emberMeta[i * 4 + 3] = Math.random() * Math.PI * 2;
+    }
+
+    const emberGeo = new THREE.BufferGeometry();
+    emberGeo.setAttribute('position', new THREE.BufferAttribute(emberPositions, 3));
+    const emberTex = createEmberTexture();
+    const emberMat = new THREE.PointsMaterial({
+      size: 2.1,
+      map: emberTex,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      color: 0xffcc66,
+    });
+    const emberPoints = new THREE.Points(emberGeo, emberMat);
+    emberPoints.frustumCulled = false;
+    scene.add(emberPoints);
+
+    // Pointer drag & wheel zoom state
+    let isDragging = false;
+    let pointerDownX = 0;
+    let pointerDownY = 0;
+    let downLon = targetRef.current.lon;
+    let downLat = targetRef.current.lat;
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      isDragging = true;
+      pointerDownX = e.clientX;
+      pointerDownY = e.clientY;
+      downLon = targetRef.current.lon;
+      downLat = targetRef.current.lat;
+      autoDriftRef.current = false;
+      setAutoDrift(false);
+      setActivePreset('');
+      try {
+        renderer.domElement.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore
+      }
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!isDragging) return;
+      const sensitivity = currentRef.current.fov * 0.0024;
+      const dx = e.clientX - pointerDownX;
+      const dy = e.clientY - pointerDownY;
+      targetRef.current.lon = downLon - dx * sensitivity;
+      targetRef.current.lat = THREE.MathUtils.clamp(downLat + dy * sensitivity, -60, 60);
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      isDragging = false;
+      try {
+        renderer.domElement.releasePointerCapture(e.pointerId);
+      } catch {
+        // Ignore
+      }
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      targetRef.current.fov = THREE.MathUtils.clamp(
+        targetRef.current.fov + e.deltaY * 0.04,
+        34,
+        96
+      );
+    };
+
+    renderer.domElement.addEventListener('pointerdown', onPointerDown);
+    renderer.domElement.addEventListener('pointermove', onPointerMove);
+    renderer.domElement.addEventListener('pointerup', onPointerUp);
+    renderer.domElement.addEventListener('pointercancel', onPointerUp);
+    renderer.domElement.addEventListener('wheel', onWheel, { passive: false });
+
+    const onResize = () => {
+      if (!container) return;
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    };
+    window.addEventListener('resize', onResize);
+
+    const lookTarget = new THREE.Vector3();
+    const camDir = new THREE.Vector3();
+    const projVec = new THREE.Vector3();
+    const toBeacon = new THREE.Vector3();
+    const clock = new THREE.Clock();
+    let frameId = 0;
+    let disposed = false;
+
+    const afterDraw = (cb: () => void) => {
+      const gl = renderer.getContext() as WebGL2RenderingContext;
+      if (gl && typeof gl.fenceSync === 'function') {
+        const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        gl.flush();
+        const poll = () => {
+          if (disposed) return;
+          const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+          if (state === gl.UNSIGNALED) {
+            frameId = window.setTimeout(poll, 5);
+          } else {
+            if (sync) gl.deleteSync(sync);
+            frameId = window.setTimeout(cb, 80);
+          }
+        };
+        frameId = window.setTimeout(poll, 5);
+      } else {
+        frameId = window.setTimeout(cb, 80);
+      }
+    };
+
+    const tick = () => {
+      if (disposed) return;
+      const delta = Math.min(clock.getDelta(), 0.1);
+      const elapsed = clock.getElapsedTime();
+
+      if (autoDriftRef.current && !isDragging) {
+        targetRef.current.lon += delta * 2.2;
+      }
+
+      const dampFactor = isSoftwareGl ? 1 : 7.5;
+      currentRef.current.lon = isSoftwareGl
+        ? targetRef.current.lon
+        : THREE.MathUtils.damp(currentRef.current.lon, targetRef.current.lon, dampFactor, delta);
+      currentRef.current.lat = isSoftwareGl
+        ? targetRef.current.lat
+        : THREE.MathUtils.damp(currentRef.current.lat, targetRef.current.lat, dampFactor, delta);
+      currentRef.current.fov = isSoftwareGl
+        ? targetRef.current.fov
+        : THREE.MathUtils.damp(currentRef.current.fov, targetRef.current.fov, dampFactor, delta);
+
+      if (Math.abs(camera.fov - currentRef.current.fov) > 0.01) {
+        camera.fov = currentRef.current.fov;
+        camera.updateProjectionMatrix();
+      }
+
+      const phi = THREE.MathUtils.degToRad(90 - currentRef.current.lat);
+      const theta = THREE.MathUtils.degToRad(currentRef.current.lon);
+      lookTarget.set(
+        Math.sin(phi) * Math.cos(theta),
+        Math.cos(phi),
+        Math.sin(phi) * Math.sin(theta)
+      );
+      camera.lookAt(lookTarget);
+      camera.updateMatrixWorld();
+      camera.getWorldDirection(camDir);
+
+      const cw = container.clientWidth || window.innerWidth;
+      const ch = container.clientHeight || window.innerHeight;
+      for (let i = 0; i < hotspotAnchors.length; i++) {
+        const anchor = hotspotAnchors[i];
+        anchor.beacon.children[0].rotation.y = elapsed * 1.4 + i;
+        anchor.beacon.children[1].rotation.z = -elapsed * 0.8 + i;
+
+        const el = hotspotElsRef.current[anchor.data.id];
+        if (el) {
+          toBeacon.copy(anchor.worldPos).normalize();
+          const dot = camDir.dot(toBeacon);
+          if (dot > 0.25) {
+            projVec.copy(anchor.worldPos).project(camera);
+            const sx = (projVec.x * 0.5 + 0.5) * cw;
+            const sy = (-projVec.y * 0.5 + 0.5) * ch;
+            const bottomReserve = controlsOpenRef.current ? 148 : 68;
+            const inSafeBounds = sx > 60 && sx < cw - 60 && sy > 48 && sy < ch - bottomReserve;
+            if (inSafeBounds) {
+              el.style.opacity = '1';
+              el.style.pointerEvents = 'auto';
+              el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -135%)`;
+            } else {
+              el.style.opacity = '0';
+              el.style.pointerEvents = 'none';
+            }
+          } else {
+            el.style.opacity = '0';
+            el.style.pointerEvents = 'none';
+          }
+        }
+      }
+
+      const posAttr = emberGeo.getAttribute('position') as THREE.BufferAttribute;
+      const arr = posAttr.array as Float32Array;
+      for (let i = 0; i < EMBER_COUNT; i++) {
+        const r = emberMeta[i * 4];
+        const baseAngle = emberMeta[i * 4 + 1];
+        const speedY = emberMeta[i * 4 + 2];
+        const phase = emberMeta[i * 4 + 3];
+
+        let y = arr[i * 3 + 1] + speedY * delta;
+        if (y > 65) y = -32;
+        const swirl = baseAngle + elapsed * 0.06 + Math.sin(elapsed * 0.6 + phase) * 0.06;
+        arr[i * 3] = Math.cos(swirl) * r;
+        arr[i * 3 + 1] = y;
+        arr[i * 3 + 2] = Math.sin(swirl) * r;
+      }
+      posAttr.needsUpdate = true;
+
+      renderer.render(scene, camera);
+
+      if (isSoftwareGl) {
+        afterDraw(tick);
+      } else {
+        frameId = requestAnimationFrame(tick);
+      }
+    };
+
+    tick();
+
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(frameId);
+      clearTimeout(frameId);
+      window.removeEventListener('resize', onResize);
+      renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+      renderer.domElement.removeEventListener('pointermove', onPointerMove);
+      renderer.domElement.removeEventListener('pointerup', onPointerUp);
+      renderer.domElement.removeEventListener('pointercancel', onPointerUp);
+      renderer.domElement.removeEventListener('wheel', onWheel);
+      renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
+      renderer.domElement.removeEventListener('webglcontextrestored', handleContextRestored);
+
+      skyGeo.dispose();
+      skyMat.dispose();
+      stormSkyTex.dispose();
+      groundGeo.dispose();
+      groundMat.dispose();
+      groundTex.dispose();
+      vistaGeos.forEach((g) => g.dispose());
+      vistaMats.forEach((m) => m.dispose());
+      vistaTextures.forEach((t) => t.dispose());
+      customSphereGeo.dispose();
+      customSphereMat.dispose();
+      if (customPanoTex) customPanoTex.dispose();
+      beaconGeo.dispose();
+      ringGeo.dispose();
+      beaconMaterials.forEach((m) => m.dispose());
+      ringMaterials.forEach((m) => m.dispose());
+      orbitArcGeo.dispose();
+      orbitArcMat.dispose();
+      emberGeo.dispose();
+      emberMat.dispose();
+      emberTex.dispose();
+      envTex.dispose();
+      renderer.dispose();
+      if (renderer.domElement.parentNode === container) {
+        container.removeChild(renderer.domElement);
+      }
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.key.toLowerCase() === 'h' &&
+        !(e.target instanceof HTMLInputElement) &&
+        !(e.target instanceof HTMLTextAreaElement)
+      ) {
+        setControlsOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const panToAngles = (lon: number, lat: number, fov: number) => {
+    setAutoDrift(false);
+    autoDriftRef.current = false;
+    const currentMod = ((currentRef.current.lon % 360) + 360) % 360;
+    let targetLon = lon;
+    const diff = targetLon - currentMod;
+    if (diff > 180) targetLon -= 360;
+    if (diff < -180) targetLon += 360;
+    currentRef.current.lon = currentMod;
+    targetRef.current = { lon: targetLon, lat, fov };
+  };
+
+  const handlePresetClick = (preset: ViewPreset) => {
+    setActivePreset(preset.id);
+    if (preset.id === 'inverter') {
+      setSelectedHotspot(HOTSPOTS_3D.find((h) => h.id === 'hs-inverter-risk') ?? null);
+    } else if (preset.id === 'toto') {
+      setSelectedHotspot(HOTSPOTS_3D.find((h) => h.id === 'hs-toto-risk') ?? null);
+    } else if (preset.id === 'toto-raghubir') {
+      setSelectedHotspot(HOTSPOTS_3D.find((h) => h.id === 'hs-toto-raghubir') ?? null);
+    } else if (preset.id === 'toto-running') {
+      setSelectedHotspot(HOTSPOTS_3D.find((h) => h.id === 'hs-toto-running') ?? null);
+    } else {
+      setSelectedHotspot(null);
+    }
+    panToAngles(preset.lon, preset.lat, preset.fov);
+  };
+
+  const handleHotspotClick = (hs: Hotspot3D) => {
+    setActivePreset('');
+    setSelectedHotspot(hs);
+    panToAngles(hs.lon, hs.lat, hs.fov);
+  };
+
+  const handleResetView = () => {
+    const def = VIEW_PRESETS[0];
+    setActivePreset(def.id);
+    setSelectedHotspot(null);
+    restoreDefaultWorldRef.current?.();
+    setAutoDrift(true);
+    autoDriftRef.current = true;
+    panToAngles(def.lon, def.lat, def.fov);
+  };
+
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    setCustomImageName(file.name);
+    loadCustomPanoRef.current?.(url);
+    e.target.value = '';
+  };
+
+  return (
+    <section
+      id="panorama-stage"
+      aria-label="360-degree interactive 3D showcase"
+      className="relative w-full h-dvh overflow-hidden bg-[#07090E] select-none"
+    >
+      {/* Dedicated WebGL Mount Container */}
+      <div
+        ref={mountRef}
+        className="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing"
+      />
+
+      {/* Graceful Static Fallback if WebGL unavailable */}
+      {webglFallback && (
+        <div className="absolute inset-0 bg-[#07090E]">
+          <img
+            src={SCENE_TECHFEST_COMBINED}
+            alt="360-degree 3D showcase"
+            className="w-full h-full object-cover opacity-90"
+            referrerPolicy="no-referrer"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#07090E]/80 via-transparent to-[#07090E]/40" />
+        </div>
+      )}
+
+      {/* Subtle Edge Contrast Scrim */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-[#07090E]/90 via-[#07090E]/40 to-transparent" />
+
+      {/* Projected 3D Interactive Hotspot Labels */}
+      {HOTSPOTS_3D.map((hs) => (
+        <button
+          key={hs.id}
+          ref={(el) => {
+            hotspotElsRef.current[hs.id] = el;
+          }}
+          type="button"
+          onClick={() => handleHotspotClick(hs)}
+          style={{ opacity: 0, pointerEvents: 'none', top: 0, left: 0 }}
+          className={`absolute z-10 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap cursor-pointer ${
+            selectedHotspot?.id === hs.id
+              ? 'bg-amber-500 text-slate-950 border-amber-300 font-semibold'
+              : 'bg-[#0B0E17]/90 text-slate-100 border-amber-400/35 hover:border-amber-300'
+          }`}
+        >
+          {hs.title}
+        </button>
+      ))}
+
+      {/* Active Hotspot Inspection Popup */}
+      {selectedHotspot && (
+        <aside
+          aria-label={selectedHotspot.title}
+          className={`absolute top-4 right-4 sm:top-6 sm:right-6 z-20 bg-[#0B0E17]/95 border rounded-2xl p-4 sm:p-5 space-y-3 shadow-2xl max-h-[calc(100dvh-11rem)] overflow-y-auto ${
+            selectedHotspot.problemSummary
+              ? 'w-[min(420px,calc(100vw-2rem))] border-rose-500/55 ring-1 ring-rose-400/20 shadow-rose-950/50'
+              : 'max-w-xs border-amber-400/35'
+          }`}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div
+                className={`text-xs font-mono-tabular ${
+                  selectedHotspot.tone === 'rose'
+                    ? 'text-rose-400'
+                    : selectedHotspot.tone === 'cyan'
+                    ? 'text-cyan-400'
+                    : 'text-amber-400'
+                }`}
+              >
+                {selectedHotspot.subtitle}
+              </div>
+              <h2 className="font-display text-base font-bold text-white mt-0.5">
+                {selectedHotspot.title}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedHotspot(null)}
+              aria-label="Close hotspot details"
+              className="p-1.5 rounded-lg bg-slate-900/80 border border-slate-700/80 text-slate-300 hover:text-white hover:border-slate-500 transition-colors cursor-pointer shrink-0"
+            >
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
+
+          {selectedHotspot.problemSummary ? (
+            <div className="space-y-3 pt-1 border-t border-slate-800/90 text-xs leading-relaxed">
+              <div className="space-y-1">
+                <div className="font-semibold text-amber-300">Problem Summary</div>
+                <p className="text-slate-200">{selectedHotspot.problemSummary}</p>
+              </div>
+
+              {selectedHotspot.incidentSummary && (
+                <div className="space-y-1 pt-2 border-t border-slate-800/80">
+                  <div className="font-semibold text-rose-300">Incident Summary</div>
+                  <p className="text-slate-300">{selectedHotspot.incidentSummary}</p>
+                </div>
+              )}
+
+              {selectedHotspot.decisions && selectedHotspot.decisions.length > 0 && (
+                <div className="space-y-1.5 pt-2 border-t border-slate-800/80">
+                  <div className="font-semibold text-emerald-300">
+                    Recommended Safety Decisions
+                  </div>
+                  <ul className="space-y-1 text-slate-300 list-disc pl-4">
+                    {selectedHotspot.decisions.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {selectedHotspot.sourceUrl && (
+                <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2">
+                  <span className="text-slate-400">Source</span>
+                  <a
+                    href={selectedHotspot.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-amber-300 hover:text-amber-200 font-medium underline underline-offset-2"
+                  >
+                    <span>{selectedHotspot.sourceLabel || 'Read News Report'}</span>
+                    <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  </a>
+                </div>
+              )}
+            </div>
+          ) : (
+            <p className="text-xs text-slate-300 leading-relaxed">{selectedHotspot.detail}</p>
+          )}
+        </aside>
+      )}
+
+      {textureStatus === 'error' && (
+        <div className="absolute top-4 left-4 z-20 px-3.5 py-2 rounded-lg bg-rose-950/90 border border-rose-500/40 text-xs text-rose-200">
+          Unable to decode selected panorama image. Please load a JPG/PNG equirectangular image.
+        </div>
+      )}
+
+      {/* Hidden File Input for Custom 360 Image */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleFileChange}
+        className="sr-only"
+        aria-label="Load custom 360 equirectangular panorama image"
+      />
+
+      {/* Collapsible Floating Controls Toggle + Unified Bottom Dock */}
+      <div className="absolute inset-x-0 bottom-4 sm:bottom-5 z-20 flex flex-col items-center gap-2 px-3 pointer-events-none">
+        <button
+          type="button"
+          onClick={() => setControlsOpen((prev) => !prev)}
+          aria-expanded={controlsOpen}
+          aria-controls="viewer-controls-dock"
+          title="Toggle viewer controls (Shortcut: H)"
+          className="pointer-events-auto inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium bg-[#0B0E17]/92 text-slate-200 border border-amber-400/30 hover:border-amber-400/65 hover:text-amber-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          <SlidersHorizontal className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+          <span>{controlsOpen ? 'Hide Controls' : 'Show Controls'}</span>
+          {controlsOpen ? (
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+          ) : (
+            <ChevronUp className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+          )}
+        </button>
+
+        <div
+          id="viewer-controls-dock"
+          className={`pointer-events-auto w-auto max-w-[min(1140px,95vw)] bg-[#0B0E17]/92 border border-amber-400/25 rounded-xl p-2.5 sm:p-3 transition-all duration-200 ${
+            controlsOpen
+              ? 'opacity-100 translate-y-0'
+              : 'opacity-0 translate-y-4 pointer-events-none hidden'
+          }`}
+        >
+          <div className="flex flex-col items-center justify-center gap-2">
+            {/* Viewpoint Presets */}
+            <div
+              className="flex flex-wrap items-center justify-center gap-1.5"
+              role="group"
+              aria-label="360 viewpoint presets"
+            >
+              {VIEW_PRESETS.map((preset) => {
+                const isActive = activePreset === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => handlePresetClick(preset)}
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      isActive
+                        ? 'bg-amber-500 text-slate-950 font-semibold'
+                        : 'bg-[#121726] text-slate-200 border border-slate-700/80 hover:border-amber-400/45 hover:text-amber-200'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="w-full max-w-md h-px bg-slate-700/70 shrink-0" aria-hidden="true" />
+
+            {/* Viewer Actions */}
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setAutoDrift((v) => !v)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  autoDrift
+                    ? 'bg-[#151C2C] text-amber-300 border-amber-400/45'
+                    : 'bg-[#121726] text-slate-300 border-slate-700/80 hover:border-amber-400/40'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+                <span>{autoDrift ? 'Auto Rotate: On' : 'Auto Rotate: Off'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleResetView}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-[#121726] text-slate-200 border border-slate-700/80 hover:border-amber-400/50 hover:text-amber-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+                <span>Reset View</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-[#121726] text-slate-200 border border-slate-700/80 hover:border-amber-400/50 hover:text-amber-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Upload className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+                <span>Load 360° Image</span>
+              </button>
+
+              {customImageName && (
+                <span className="text-xs font-mono-tabular text-amber-300/90 px-1.5 truncate max-w-[130px]">
+                  {customImageName}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

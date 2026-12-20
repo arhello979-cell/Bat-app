@@ -1,0 +1,1269 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>B.A.T.S.H.I.E.L.D. Logo Portal Transition</title>
+    <meta
+      name="description"
+      content="Scroll-scrubbed mechanical armored shield portal transition leading into the Interactive 3D Solution Stage."
+    />
+    <meta property="og:title" content="B.A.T.S.H.I.E.L.D. Logo Portal Transition" />
+    <meta
+      property="og:description"
+      content="Scroll-scrubbed mechanical armored shield portal transition leading into the Interactive 3D Solution Stage."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-abyss: #04070e;
+        --bg-storm: #0c1828;
+        --gold-dark: #8a6620;
+        --gold-mid: #e0be6e;
+        --gold-bright: #f5dfa0;
+        --cyan-core: #22f3ff;
+        --amber-arc: #ffbe55;
+        --amber-ember: #f5a623;
+
+        /* Scroll-scrubbed custom properties updated at 60fps via rAF */
+        --progress: 0;
+        --power: 0.25;
+        --float-y: 0px;
+        --laser-opacity: 0;
+        --laser-sweep: 0;
+        --split-x: 0%;
+        --split-rot: 0deg;
+        --portal-opacity: 0;
+        --portal-scale: 0.45;
+        --tunnel-opacity: 0;
+        --camera-zoom: 1;
+        --shield-opacity: 1;
+        --intro-opacity: 1;
+        --stage-opacity: 0;
+        --stage-scale: 0.95;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background-color: var(--bg-abyss);
+        color: #eef4fb;
+        font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+        overflow-x: clip;
+        overscroll-behavior-y: none;
+      }
+
+      /* 300vh Scroll Track */
+      .scroll-track {
+        position: relative;
+        width: 100%;
+        height: 300vh;
+        overflow-x: clip;
+        background: linear-gradient(180deg, var(--bg-abyss) 0%, var(--bg-storm) 50%, var(--bg-abyss) 100%);
+      }
+
+      /* Sticky 100dvh Viewport */
+      .portal-viewport {
+        position: sticky;
+        top: 0;
+        width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        padding:
+          max(16px, env(safe-area-inset-top))
+          max(16px, env(safe-area-inset-right))
+          max(16px, env(safe-area-inset-bottom))
+          max(16px, env(safe-area-inset-left));
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background:
+          radial-gradient(ellipse 85% 65% at 50% 42%, rgba(20, 42, 72, 0.72) 0%, rgba(9, 19, 34, 0.92) 55%, #04070e 100%),
+          linear-gradient(180deg, #04070e 0%, #0c1828 55%, #04070e 100%);
+      }
+
+      /* Stormy Atmosphere & Cloud Vignettes */
+      .atmosphere-clouds {
+        position: absolute;
+        inset: -12%;
+        pointer-events: none;
+        background:
+          radial-gradient(ellipse 46% 32% at 24% 28%, rgba(44, 82, 130, 0.36) 0%, transparent 62%),
+          radial-gradient(ellipse 44% 34% at 76% 24%, rgba(36, 72, 118, 0.34) 0%, transparent 60%),
+          radial-gradient(ellipse 55% 26% at 50% 18%, rgba(16, 36, 62, 0.48) 0%, transparent 70%),
+          radial-gradient(circle at 50% 78%, rgba(245, 166, 35, 0.1) 0%, transparent 52%),
+          radial-gradient(circle at 50% 48%, rgba(34, 243, 255, calc(0.06 + var(--power) * 0.12)) 0%, transparent 42%);
+        transform: scale(calc(1 + var(--progress) * 0.08));
+        will-change: transform;
+      }
+
+      /* Ambient Horizon Mist Band */
+      .horizon-glow {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 36vh;
+        pointer-events: none;
+        background: linear-gradient(
+          180deg,
+          transparent 0%,
+          rgba(12, 24, 40, 0.35) 50%,
+          rgba(4, 7, 14, 0.94) 100%
+        );
+        opacity: var(--intro-opacity);
+      }
+
+      /* Particle Ember Canvas */
+      #ember-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      /* Subtle Corner Replay / Skip Pill */
+      .corner-control {
+        position: fixed;
+        top: max(16px, env(safe-area-inset-top));
+        right: max(16px, env(safe-area-inset-right));
+        max-width: calc(100vw - 32px);
+        z-index: 50;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 8px 16px;
+        border-radius: 9999px;
+        border: 1px solid rgba(224, 190, 110, 0.32);
+        background: rgba(6, 11, 20, 0.78);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        color: #f5dfa0;
+        font-family: "Plus Jakarta Sans", sans-serif;
+        font-size: 13px;
+        font-weight: 500;
+        letter-spacing: 0.02em;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+          background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+          transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+          color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .corner-control:hover {
+        border-color: rgba(34, 243, 255, 0.65);
+        background: rgba(12, 24, 40, 0.92);
+        color: #ffffff;
+        transform: translateY(-1px);
+      }
+
+      .corner-control:focus-visible {
+        outline: 2px solid var(--cyan-core);
+        outline-offset: 2px;
+      }
+
+      .corner-control svg {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+      }
+
+      /* Energy Streams Flanking Shield */
+      .energy-streams {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 4;
+        opacity: calc(var(--intro-opacity) * (0.55 + var(--power) * 0.45));
+        transform: scale(calc(1 + (1 - var(--intro-opacity)) * 0.14));
+        will-change: opacity, transform;
+      }
+
+      .energy-arc-flow {
+        stroke-dasharray: 220 90;
+        animation: arcFlow 3.2s linear infinite;
+      }
+
+      .energy-arc-flow--reverse {
+        stroke-dasharray: 180 80;
+        animation: arcFlowReverse 2.7s linear infinite;
+      }
+
+      @keyframes arcFlow {
+        from {
+          stroke-dashoffset: 310;
+        }
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+
+      @keyframes arcFlowReverse {
+        from {
+          stroke-dashoffset: -260;
+        }
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+
+      /* Portal Tunnel & Ring Behind Split Shield */
+      .portal-tunnel-layer {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        z-index: 5;
+        opacity: var(--portal-opacity);
+        will-change: opacity, transform;
+      }
+
+      .portal-core-glow {
+        position: absolute;
+        width: clamp(220px, 32vw, 440px);
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(255, 255, 255, 0.92) 0%,
+          rgba(34, 243, 255, 0.68) 24%,
+          rgba(224, 190, 110, 0.28) 48%,
+          rgba(12, 24, 40, 0) 74%
+        );
+        transform: scale(var(--portal-scale));
+        will-change: transform;
+      }
+
+      .portal-rings {
+        position: relative;
+        width: clamp(260px, 38vw, 520px);
+        aspect-ratio: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transform: scale(var(--portal-scale));
+        will-change: transform;
+      }
+
+      .portal-ring {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 2px solid rgba(34, 243, 255, 0.8);
+        box-shadow:
+          0 0 28px rgba(34, 243, 255, 0.55),
+          inset 0 0 24px rgba(34, 243, 255, 0.35);
+      }
+
+      .portal-ring--gold {
+        inset: 9%;
+        border-width: 1.5px;
+        border-color: rgba(245, 223, 160, 0.78);
+        box-shadow: 0 0 20px rgba(224, 190, 110, 0.45);
+      }
+
+      .portal-ring--inner {
+        inset: 22%;
+        border-width: 2px;
+        border-style: dashed;
+        border-color: rgba(34, 243, 255, 0.75);
+        animation: ringSpin 18s linear infinite;
+      }
+
+      .portal-ring--deep {
+        inset: 38%;
+        border-width: 1.5px;
+        border-color: rgba(255, 190, 85, 0.7);
+        opacity: var(--tunnel-opacity);
+      }
+
+      .portal-ring--core {
+        inset: 52%;
+        border-width: 1.5px;
+        border-color: rgba(34, 243, 255, 0.9);
+        opacity: var(--tunnel-opacity);
+      }
+
+      @keyframes ringSpin {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* Central Shield Assembly (Zoomable + Perspective Split) */
+      .shield-stage {
+        position: relative;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        padding: 48px 0 44px;
+        pointer-events: none;
+      }
+
+      /* Floating Pill Badge Above Shield */
+      .core-badge {
+        position: relative;
+        z-index: 16;
+        margin-bottom: clamp(10px, 2dvh, 22px);
+        padding: 8px 20px;
+        border-radius: 9999px;
+        background: rgba(5, 9, 17, 0.88);
+        border: 1px solid rgba(224, 190, 110, 0.36);
+        box-shadow:
+          0 10px 28px rgba(0, 0, 0, 0.55),
+          inset 0 1px 0 rgba(245, 223, 160, 0.14);
+        color: #f4f7fb;
+        font-family: "Plus Jakarta Sans", sans-serif;
+        font-size: clamp(13px, 1.1vw, 15px);
+        font-weight: 500;
+        letter-spacing: 0.03em;
+        opacity: var(--intro-opacity);
+        transform: translateY(calc((1 - var(--intro-opacity)) * -18px));
+        will-change: opacity, transform;
+      }
+
+      /* Shield Camera Zoom Container (scales 1 -> 6) */
+      .shield-camera {
+        position: relative;
+        width: min(72vw, 370px, calc(52dvh * 268 / 320));
+        aspect-ratio: 268 / 320;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transform: scale(var(--camera-zoom));
+        opacity: var(--shield-opacity);
+        will-change: transform, opacity;
+      }
+
+      /* Subtle Cyan Core Aura During Power-Up */
+      .shield-core-aura {
+        position: absolute;
+        width: 66%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(34, 243, 255, 0.44) 0%,
+          rgba(34, 243, 255, 0.14) 46%,
+          transparent 74%
+        );
+        opacity: calc(var(--intro-opacity) * var(--power));
+        pointer-events: none;
+        will-change: opacity;
+      }
+
+      /* Split Shield Halves Wrapper */
+      .shield-split-group {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        perspective: 1200px;
+        animation: shieldFloat 4.2s ease-in-out infinite;
+      }
+
+      @keyframes shieldFloat {
+        0%,
+        100% {
+          transform: translateY(-4px);
+        }
+        50% {
+          transform: translateY(5px);
+        }
+      }
+
+      .shield-door {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        will-change: transform;
+      }
+
+      .shield-door--left {
+        transform-origin: left center;
+        transform: translateX(calc(var(--split-x) * -0.68)) rotateY(var(--split-rot));
+      }
+
+      .shield-door--right {
+        transform-origin: right center;
+        transform: translateX(calc(var(--split-x) * 0.68)) rotateY(calc(var(--split-rot) * -1));
+      }
+
+      .shield-img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        pointer-events: none;
+        user-select: none;
+        backface-visibility: hidden;
+        transform: translateZ(0);
+      }
+
+      .shield-img--left {
+        clip-path: inset(0 50% 0 0);
+        transform-origin: left center;
+      }
+
+      .shield-img--right {
+        clip-path: inset(0 0 0 50%);
+        transform-origin: right center;
+      }
+
+      /* Vertical Cyan Laser Seam Splitter */
+      .center-laser {
+        position: absolute;
+        left: 50%;
+        top: 2%;
+        bottom: 2%;
+        width: 4px;
+        transform: translateX(-50%) scaleY(var(--laser-sweep));
+        transform-origin: top center;
+        opacity: var(--laser-opacity);
+        pointer-events: none;
+        z-index: 18;
+        background: linear-gradient(
+          180deg,
+          transparent 0%,
+          #ffffff 12%,
+          #22f3ff 50%,
+          #ffffff 88%,
+          transparent 100%
+        );
+        box-shadow:
+          0 0 12px 2px rgba(34, 243, 255, 0.95),
+          0 0 28px 6px rgba(34, 243, 255, 0.6);
+        border-radius: 999px;
+        will-change: transform, opacity;
+      }
+
+      /* Bottom Minimal Scroll Prompt */
+      .scroll-prompt {
+        position: absolute;
+        bottom: max(16px, env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%) translateY(calc((1 - var(--intro-opacity)) * 14px));
+        max-width: calc(100% - 32px);
+        z-index: 16;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        color: rgba(224, 232, 244, 0.84);
+        font-size: clamp(12px, 1.1vw, 13.5px);
+        font-weight: 500;
+        letter-spacing: 0.03em;
+        white-space: nowrap;
+        opacity: var(--intro-opacity);
+        pointer-events: none;
+        will-change: opacity, transform;
+      }
+
+      .scroll-prompt-arrow {
+        display: inline-block;
+        color: var(--gold-bright);
+        animation: nudgeDown 2s ease-in-out infinite;
+      }
+
+      @keyframes nudgeDown {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(4px);
+        }
+      }
+
+      /* 85%–100%: Next Screen Reveal (Interactive 3D Solution Stage Ready) */
+      .solution-stage {
+        position: absolute;
+        inset: 0;
+        z-index: 25;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        opacity: var(--stage-opacity);
+        transform: scale(var(--stage-scale));
+        pointer-events: none;
+        will-change: opacity, transform;
+      }
+
+      .solution-stage.is-active {
+        pointer-events: auto;
+      }
+
+      /* Subtle Ambient Perspective & Grid Lines */
+      .stage-grid {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          linear-gradient(to right, rgba(34, 243, 255, 0.06) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(34, 243, 255, 0.06) 1px, transparent 1px);
+        background-size: 64px 64px;
+        mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, #000 35%, transparent 95%);
+        -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, #000 35%, transparent 95%);
+      }
+
+      .stage-floor-grid {
+        position: absolute;
+        left: -20%;
+        right: -20%;
+        bottom: -12%;
+        height: 55vh;
+        pointer-events: none;
+        background-image:
+          linear-gradient(to right, rgba(224, 190, 110, 0.1) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(224, 190, 110, 0.1) 1px, transparent 1px);
+        background-size: 56px 56px;
+        transform: perspective(600px) rotateX(68deg);
+        transform-origin: bottom center;
+        mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.85) 55%, #000 100%);
+        -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.85) 55%, #000 100%);
+      }
+
+      .stage-card {
+        position: relative;
+        width: min(760px, 92vw);
+        padding: clamp(28px, 4.5vw, 52px);
+        border-radius: 20px;
+        background: linear-gradient(160deg, rgba(12, 24, 40, 0.82) 0%, rgba(5, 10, 18, 0.92) 100%);
+        border: 1px solid rgba(224, 190, 110, 0.28);
+        box-shadow:
+          0 28px 80px rgba(0, 0, 0, 0.72),
+          inset 0 1px 0 rgba(245, 223, 160, 0.15);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        text-align: center;
+      }
+
+      /* Precision Gold Corner Brackets */
+      .stage-corner {
+        position: absolute;
+        width: 18px;
+        height: 18px;
+        border-color: rgba(34, 243, 255, 0.6);
+        border-style: solid;
+        pointer-events: none;
+      }
+
+      .stage-corner--tl {
+        top: 14px;
+        left: 14px;
+        border-width: 2px 0 0 2px;
+        border-top-left-radius: 6px;
+      }
+
+      .stage-corner--tr {
+        top: 14px;
+        right: 14px;
+        border-width: 2px 2px 0 0;
+        border-top-right-radius: 6px;
+      }
+
+      .stage-corner--bl {
+        bottom: 14px;
+        left: 14px;
+        border-width: 0 0 2px 2px;
+        border-bottom-left-radius: 6px;
+      }
+
+      .stage-corner--br {
+        bottom: 14px;
+        right: 14px;
+        border-width: 0 2px 2px 0;
+        border-bottom-right-radius: 6px;
+      }
+
+      .stage-eyebrow {
+        font-family: "Plus Jakarta Sans", sans-serif;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--gold-mid);
+        letter-spacing: 0.04em;
+        margin-bottom: 12px;
+      }
+
+      .stage-heading {
+        font-family: "Chakra Petch", "Plus Jakarta Sans", sans-serif;
+        font-size: clamp(2rem, 4.2vw, 3.35rem);
+        font-weight: 700;
+        line-height: 1.1;
+        letter-spacing: -0.01em;
+        text-wrap: balance;
+        background: linear-gradient(180deg, #ffffff 15%, #f5dfa0 85%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        margin-bottom: 16px;
+      }
+
+      .stage-copy {
+        max-width: 54ch;
+        margin: 0 auto 28px;
+        font-size: clamp(15px, 1.3vw, 17px);
+        line-height: 1.6;
+        color: rgba(218, 230, 245, 0.82);
+      }
+
+      .stage-modules {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 28px;
+        text-align: left;
+      }
+
+      .stage-module {
+        padding: 16px;
+        border-radius: 12px;
+        background: rgba(4, 9, 17, 0.65);
+        border: 1px solid rgba(34, 243, 255, 0.16);
+      }
+
+      .stage-module-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: #f5dfa0;
+        margin-bottom: 4px;
+      }
+
+      .stage-module-desc {
+        font-size: 13px;
+        line-height: 1.45;
+        color: rgba(196, 212, 232, 0.78);
+      }
+
+      .stage-actions {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .stage-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 10px 22px;
+        border-radius: 10px;
+        font-family: "Plus Jakarta Sans", sans-serif;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+          background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+          border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+          box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .stage-btn--primary {
+        border: 1px solid rgba(34, 243, 255, 0.75);
+        background: linear-gradient(135deg, rgba(34, 243, 255, 0.2) 0%, rgba(12, 36, 56, 0.9) 100%);
+        color: #ffffff;
+        box-shadow: 0 0 24px rgba(34, 243, 255, 0.22);
+      }
+
+      .stage-btn--primary:hover {
+        background: linear-gradient(135deg, rgba(34, 243, 255, 0.32) 0%, rgba(14, 48, 72, 0.95) 100%);
+        transform: translateY(-1px);
+      }
+
+      .stage-btn--secondary {
+        border: 1px solid rgba(224, 190, 110, 0.35);
+        background: rgba(8, 14, 26, 0.7);
+        color: #f5dfa0;
+      }
+
+      .stage-btn--secondary:hover {
+        border-color: rgba(245, 223, 160, 0.7);
+        background: rgba(16, 28, 48, 0.85);
+        transform: translateY(-1px);
+      }
+
+      .stage-btn:focus-visible {
+        outline: 2px solid var(--cyan-core);
+        outline-offset: 2px;
+      }
+
+      /* Mobile (9:16) Responsive Tuning */
+      @media (max-width: 680px) {
+        .corner-control {
+          top: max(12px, env(safe-area-inset-top));
+          right: max(12px, env(safe-area-inset-right));
+          padding: 8px 14px;
+          font-size: 12px;
+        }
+
+        .shield-stage {
+          padding: 44px 0 40px;
+        }
+
+        .shield-camera {
+          width: min(74vw, 310px, calc(50dvh * 268 / 320));
+        }
+
+        .core-badge {
+          padding: 7px 18px;
+          font-size: 13px;
+          margin-bottom: 12px;
+        }
+
+        .stage-modules {
+          grid-template-columns: 1fr;
+          gap: 10px;
+          margin-bottom: 22px;
+        }
+
+        .solution-stage {
+          padding: 0;
+        }
+
+        .scroll-prompt {
+          bottom: max(14px, env(safe-area-inset-bottom));
+          font-size: 12px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .energy-arc-flow,
+        .energy-arc-flow--reverse,
+        .portal-ring--inner,
+        .shield-split-group,
+        .scroll-prompt-arrow {
+          animation: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scroll-track" id="scroll-track">
+      <section
+        class="portal-viewport"
+        id="portal-viewport"
+        aria-label="B.A.T.S.H.I.E.L.D. Core Portal Experience"
+        data-phase="power-up"
+        data-progress="0.00"
+      >
+        <!-- Atmospheric Storm Sky & Ember Particles -->
+        <div class="atmosphere-clouds" aria-hidden="true"></div>
+        <div class="horizon-glow" aria-hidden="true"></div>
+        <canvas id="ember-canvas" aria-hidden="true"></canvas>
+
+        <!-- Corner Replay / Skip Pill -->
+        <button
+          type="button"
+          class="corner-control"
+          id="portal-toggle-btn"
+          aria-label="Skip to 3D Solution Stage"
+        >
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M3.5 3.5L9.5 8L3.5 12.5V3.5Z" />
+            <path d="M12.5 3.5V12.5" stroke-linecap="round" />
+          </svg>
+          <span id="portal-toggle-label">Skip to Stage</span>
+        </button>
+
+        <!-- Soft Amber-Gold Energy Streams (Left & Right Edge -> Shield Base) -->
+        <svg
+          class="energy-streams"
+          viewBox="0 0 1440 900"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="amberArcLeft" x1="0%" y1="68%" x2="100%" y2="52%">
+              <stop offset="0%" stop-color="#ffbe55" stop-opacity="0.1" />
+              <stop offset="45%" stop-color="#ffbe55" stop-opacity="0.88" />
+              <stop offset="85%" stop-color="#ffe7ad" stop-opacity="0.95" />
+              <stop offset="100%" stop-color="#f5a623" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="amberArcRight" x1="100%" y1="70%" x2="0%" y2="52%">
+              <stop offset="0%" stop-color="#ffbe55" stop-opacity="0.1" />
+              <stop offset="45%" stop-color="#ffbe55" stop-opacity="0.88" />
+              <stop offset="85%" stop-color="#ffe7ad" stop-opacity="0.95" />
+              <stop offset="100%" stop-color="#f5a623" stop-opacity="0" />
+            </linearGradient>
+            <filter id="amberGlow" x="-15%" y="-25%" width="130%" height="150%">
+              <feGaussianBlur stdDeviation="6" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+
+          <!-- Left Energy Ribbons -->
+          <g filter="url(#amberGlow)">
+            <path
+              d="M -40 658 C 160 662, 315 636, 430 578 C 510 538, 560 502, 628 492"
+              fill="none"
+              stroke="url(#amberArcLeft)"
+              stroke-width="14"
+              stroke-linecap="round"
+              opacity="0.34"
+            />
+            <path
+              d="M -30 654 C 170 668, 320 626, 432 574 C 512 536, 562 504, 628 494"
+              fill="none"
+              stroke="url(#amberArcLeft)"
+              stroke-width="4"
+              stroke-linecap="round"
+              opacity="0.68"
+            />
+            <path
+              class="energy-arc-flow"
+              d="M -30 650 C 175 675, 315 620, 428 572 C 508 538, 560 508, 626 496"
+              fill="none"
+              stroke="url(#amberArcLeft)"
+              stroke-width="3.2"
+              stroke-linecap="round"
+            />
+            <path
+              class="energy-arc-flow--reverse"
+              d="M -20 668 C 185 648, 325 648, 438 592 C 512 554, 564 516, 628 502"
+              fill="none"
+              stroke="url(#amberArcLeft)"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              opacity="0.88"
+            />
+          </g>
+
+          <!-- Right Energy Ribbons -->
+          <g filter="url(#amberGlow)">
+            <path
+              d="M 1480 676 C 1270 672, 1120 644, 1005 582 C 925 540, 875 504, 812 492"
+              fill="none"
+              stroke="url(#amberArcRight)"
+              stroke-width="14"
+              stroke-linecap="round"
+              opacity="0.34"
+            />
+            <path
+              d="M 1470 672 C 1265 680, 1118 634, 1006 578 C 926 538, 876 504, 812 494"
+              fill="none"
+              stroke="url(#amberArcRight)"
+              stroke-width="4"
+              stroke-linecap="round"
+              opacity="0.68"
+            />
+            <path
+              class="energy-arc-flow"
+              d="M 1470 670 C 1265 692, 1120 635, 1008 576 C 928 538, 878 508, 814 496"
+              fill="none"
+              stroke="url(#amberArcRight)"
+              stroke-width="3.2"
+              stroke-linecap="round"
+            />
+            <path
+              class="energy-arc-flow--reverse"
+              d="M 1460 688 C 1250 660, 1110 658, 1000 596 C 926 554, 876 516, 812 502"
+              fill="none"
+              stroke="url(#amberArcRight)"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              opacity="0.88"
+            />
+          </g>
+        </svg>
+
+        <!-- Glowing Portal Ring & Tunnel Depth Behind Split Halves -->
+        <div class="portal-tunnel-layer" aria-hidden="true">
+          <div class="portal-core-glow"></div>
+          <div class="portal-rings">
+            <div class="portal-ring"></div>
+            <div class="portal-ring portal-ring--gold"></div>
+            <div class="portal-ring portal-ring--inner"></div>
+            <div class="portal-ring portal-ring--deep"></div>
+            <div class="portal-ring portal-ring--core"></div>
+          </div>
+        </div>
+
+        <!-- Central Shield Assembly -->
+        <div class="shield-stage">
+          <!-- Floating Badge Above Shield -->
+          <div class="core-badge">B.A.T.S.H.I.E.L.D. Core</div>
+
+          <!-- Zoomable & 3D-Perspective Split Shield (Real Shield Image Halves) -->
+          <div class="shield-camera" data-testid="shield-assembly">
+            <div class="shield-core-aura" aria-hidden="true"></div>
+            <div class="center-laser" aria-hidden="true"></div>
+
+            <div class="shield-split-group">
+              <div class="shield-door shield-door--left">
+                <img
+                  src="shield-logo.png"
+                  alt="B.A.T.S.H.I.E.L.D. Core Shield Left Half"
+                  class="shield-img shield-img--left"
+                  referrerpolicy="no-referrer"
+                  draggable="false"
+                />
+              </div>
+              <div class="shield-door shield-door--right">
+                <img
+                  src="shield-logo.png"
+                  alt="B.A.T.S.H.I.E.L.D. Core Shield Right Half"
+                  class="shield-img shield-img--right"
+                  referrerpolicy="no-referrer"
+                  draggable="false"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Minimal Bottom Prompt -->
+          <div class="scroll-prompt" aria-hidden="true">
+            <span>Scroll down to enter the shield</span>
+            <span class="scroll-prompt-arrow">↓</span>
+          </div>
+        </div>
+
+        <!-- 85%–100%: Next Screen Reveal (Interactive 3D Monolith Pillars Carousel) -->
+        <section
+          class="solution-stage"
+          id="solution-stage"
+          aria-label="3D Solution Stage"
+          aria-hidden="true"
+        >
+          <div id="root" style="width: 100%; height: 100%;"></div>
+        </section>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const track = document.getElementById("scroll-track");
+        const viewport = document.getElementById("portal-viewport");
+        const solutionStage = document.getElementById("solution-stage");
+        const toggleBtn = document.getElementById("portal-toggle-btn");
+        const toggleLabel = document.getElementById("portal-toggle-label");
+        const stageReplayBtn = document.getElementById("stage-replay-btn");
+        const stageMidBtn = document.getElementById("stage-scroll-mid-btn");
+        const rootStyle = document.documentElement.style;
+        const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        // Pure interpolation helpers (mirrored by unit tests in src/portalMath.ts)
+        const clamp01 = (v) => (!Number.isFinite(v) ? 0 : v < 0 ? 0 : v > 1 ? 1 : v);
+        const remap = (v, min, max) => (max === min ? 0 : clamp01((v - min) / (max - min)));
+        const easeOutCubic = (t) => 1 - Math.pow(1 - clamp01(t), 3);
+        const easeInCubic = (t) => {
+          const x = clamp01(t);
+          return x * x * x;
+        };
+        const easeInOutCubic = (t) => {
+          const x = clamp01(t);
+          return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+        };
+
+        function computePortalState(rawProgress) {
+          const p = clamp01(rawProgress);
+          let phase = "power-up";
+          if (p >= 0.85) phase = "stage-ready";
+          else if (p >= 0.55) phase = "pull-through";
+          else if (p >= 0.25) phase = "split";
+
+          const powerT = easeOutCubic(remap(p, 0, 0.25));
+          const powerLevel = 0.25 + 0.75 * powerT;
+          const introUiOpacity = 1 - easeOutCubic(remap(p, 0.22, 0.36));
+
+          const splitEase = easeInOutCubic(remap(p, 0.25, 0.55));
+          const laserIn = easeOutCubic(remap(p, 0.23, 0.33));
+          const laserOut = 1 - easeOutCubic(remap(p, 0.5, 0.66));
+          const laserSweep = easeOutCubic(remap(p, 0.23, 0.32));
+          const laserIntensity = laserIn * laserOut;
+
+          const splitOffsetX = splitEase * 36;
+          const splitRotateY = splitEase * 32;
+
+          const portalIn = easeOutCubic(remap(p, 0.28, 0.52));
+          const portalRingOpacity = portalIn * (1 - easeInCubic(remap(p, 0.76, 0.9)));
+          const portalRingScale = 0.45 + 0.55 * portalIn + easeInCubic(remap(p, 0.55, 0.85)) * 4.2;
+          const tunnelOpacity = easeOutCubic(remap(p, 0.32, 0.55)) * (1 - easeOutCubic(remap(p, 0.8, 0.92)));
+
+          const zoomEase = easeInCubic(remap(p, 0.55, 0.85));
+          const cameraZoom = 1 + 5 * zoomEase;
+          const shieldOpacity = 1 - easeInOutCubic(remap(p, 0.65, 0.86));
+
+          const stageT = easeOutCubic(remap(p, 0.85, 1.0));
+          const stageOpacity = stageT;
+          const stageScale = 0.95 + 0.05 * stageT;
+
+          return {
+            progress: p,
+            phase,
+            powerLevel,
+            laserIntensity,
+            laserSweep,
+            splitOffsetX,
+            splitRotateY,
+            portalRingOpacity,
+            portalRingScale,
+            tunnelOpacity,
+            cameraZoom,
+            shieldOpacity,
+            introUiOpacity,
+            stageOpacity,
+            stageScale,
+            isStageComplete: p >= 0.88,
+          };
+        }
+
+        // Scroll target and smoothed current progress
+        let targetProgress = 0;
+        let currentProgress = 0;
+        let lastAppliedProgress = -1;
+        let lastPhase = "";
+        let lastStageComplete = false;
+        let animScrollActive = false;
+
+        function getScrollProgress() {
+          const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
+          return clamp01(window.scrollY / maxScroll);
+        }
+
+        function scrollToProgress(progress, durationMs = 1100) {
+          const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
+          const targetY = clamp01(progress) * maxScroll;
+
+          if (prefersReducedMotion || durationMs <= 0) {
+            window.scrollTo(0, targetY);
+            targetProgress = clamp01(progress);
+            currentProgress = targetProgress;
+            return;
+          }
+
+          const startY = window.scrollY;
+          const delta = targetY - startY;
+          const startTime = performance.now();
+          animScrollActive = true;
+
+          function step(now) {
+            if (!animScrollActive) return;
+            const elapsed = now - startTime;
+            const t = clamp01(elapsed / durationMs);
+            const eased = easeInOutCubic(t);
+            window.scrollTo(0, startY + delta * eased);
+            if (t < 1) {
+              requestAnimationFrame(step);
+            } else {
+              animScrollActive = false;
+            }
+          }
+          requestAnimationFrame(step);
+        }
+
+        // Cancel programmatic scroll if user actively wheels or touches
+        const cancelProgrammaticScroll = () => {
+          animScrollActive = false;
+        };
+        window.addEventListener("wheel", cancelProgrammaticScroll, { passive: true });
+        window.addEventListener("touchstart", cancelProgrammaticScroll, { passive: true });
+
+        window.addEventListener(
+          "scroll",
+          () => {
+            targetProgress = getScrollProgress();
+          },
+          { passive: true }
+        );
+
+        toggleBtn.addEventListener("click", () => {
+          const st = computePortalState(currentProgress);
+          if (st.isStageComplete) {
+            scrollToProgress(0, 1200);
+          } else {
+            scrollToProgress(1, 1400);
+          }
+        });
+
+        if (stageReplayBtn) {
+          stageReplayBtn.addEventListener("click", () => {
+            scrollToProgress(0, 1300);
+          });
+        }
+
+        if (stageMidBtn) {
+          stageMidBtn.addEventListener("click", () => {
+            scrollToProgress(0.45, 950);
+          });
+        }
+
+        // Subtle Drifting Amber-Gold Ember Particles
+        const canvas = document.getElementById("ember-canvas");
+        const ctx = canvas.getContext("2d");
+        let cw = 0;
+        let ch = 0;
+        const particles = [];
+        const PARTICLE_COUNT = 28;
+
+        function resizeCanvas() {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          cw = window.innerWidth;
+          ch = window.innerHeight;
+          canvas.width = Math.floor(cw * dpr);
+          canvas.height = Math.floor(ch * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function initParticles() {
+          particles.length = 0;
+          for (let i = 0; i < PARTICLE_COUNT; i++) {
+            particles.push({
+              x: Math.random() * cw,
+              y: Math.random() * ch,
+              r: 1 + Math.random() * 2,
+              vx: (Math.random() - 0.5) * 0.28,
+              vy: -0.18 - Math.random() * 0.36,
+              alpha: 0.28 + Math.random() * 0.52,
+              phase: Math.random() * Math.PI * 2,
+            });
+          }
+        }
+
+        resizeCanvas();
+        initParticles();
+        window.addEventListener("resize", () => {
+          resizeCanvas();
+        });
+
+        // Support ?autostart=1 to jump directly to the 3D Solution Stage
+        if (new URLSearchParams(window.location.search).get("autostart") === "1") {
+          requestAnimationFrame(() => {
+            scrollToProgress(1, 0);
+          });
+        }
+
+        // Master 60fps requestAnimationFrame Loop (60fps scroll scrub, 30fps ambient ember redraw)
+        let lastEmberDraw = 0;
+        function tick(now) {
+          // Smoothly scrub currentProgress toward targetProgress without jitter
+          const diff = targetProgress - currentProgress;
+          const isScrubbing = Math.abs(diff) >= 0.0002 && !prefersReducedMotion;
+          if (!isScrubbing) {
+            currentProgress = targetProgress;
+          } else {
+            currentProgress += diff * 0.24;
+          }
+
+          const state = computePortalState(currentProgress);
+
+          // Update scroll-driven CSS custom properties only when progress changes
+          if (Math.abs(state.progress - lastAppliedProgress) > 0.0001) {
+            lastAppliedProgress = state.progress;
+            rootStyle.setProperty("--progress", state.progress.toFixed(4));
+            rootStyle.setProperty("--power", state.powerLevel.toFixed(4));
+            rootStyle.setProperty("--laser-opacity", state.laserIntensity.toFixed(4));
+            rootStyle.setProperty("--laser-sweep", state.laserSweep.toFixed(4));
+            rootStyle.setProperty("--split-x", state.splitOffsetX.toFixed(3) + "%");
+            rootStyle.setProperty("--split-rot", state.splitRotateY.toFixed(3) + "deg");
+            rootStyle.setProperty("--portal-opacity", state.portalRingOpacity.toFixed(4));
+            rootStyle.setProperty("--portal-scale", state.portalRingScale.toFixed(4));
+            rootStyle.setProperty("--tunnel-opacity", state.tunnelOpacity.toFixed(4));
+            rootStyle.setProperty("--camera-zoom", state.cameraZoom.toFixed(4));
+            rootStyle.setProperty("--shield-opacity", state.shieldOpacity.toFixed(4));
+            rootStyle.setProperty("--intro-opacity", state.introUiOpacity.toFixed(4));
+            rootStyle.setProperty("--stage-opacity", state.stageOpacity.toFixed(4));
+            rootStyle.setProperty("--stage-scale", state.stageScale.toFixed(4));
+
+            viewport.dataset.progress = state.progress.toFixed(2);
+            if (lastPhase !== state.phase) {
+              lastPhase = state.phase;
+              viewport.dataset.phase = state.phase;
+            }
+
+            if (lastStageComplete !== state.isStageComplete) {
+              lastStageComplete = state.isStageComplete;
+              solutionStage.classList.toggle("is-active", state.isStageComplete);
+              solutionStage.setAttribute("aria-hidden", state.isStageComplete ? "false" : "true");
+              toggleLabel.textContent = state.isStageComplete ? "Replay Portal" : "Skip to Stage";
+              toggleBtn.setAttribute(
+                "aria-label",
+                state.isStageComplete ? "Replay Shield Portal Transition" : "Skip to 3D Solution Stage"
+              );
+            }
+          }
+
+          // Render amber-gold embers at ~30fps when idle (or every frame if needed)
+          if (now - lastEmberDraw >= 33 || lastEmberDraw === 0) {
+            const dt = lastEmberDraw === 0 ? 1 : Math.min(3, (now - lastEmberDraw) / 16.67);
+            lastEmberDraw = now;
+            ctx.clearRect(0, 0, cw, ch);
+            const emberAlphaScale = 0.4 + state.powerLevel * 0.6;
+            for (let i = 0; i < particles.length; i++) {
+              const pt = particles[i];
+              if (!prefersReducedMotion) {
+                pt.x += (pt.vx + Math.sin(now * 0.001 + pt.phase) * 0.14) * dt;
+                pt.y += pt.vy * dt;
+                if (pt.y < -12) {
+                  pt.y = ch + 12;
+                  pt.x = Math.random() * cw;
+                }
+                if (pt.x < -12) pt.x = cw + 12;
+                if (pt.x > cw + 12) pt.x = -12;
+              }
+              const flicker = 0.65 + 0.35 * Math.sin(now * 0.003 + pt.phase);
+              const a = pt.alpha * flicker * emberAlphaScale;
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, pt.r * 2.6, 0, Math.PI * 2);
+              ctx.fillStyle = `rgba(245, 166, 35, ${(a * 0.24).toFixed(3)})`;
+              ctx.fill();
+
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+              ctx.fillStyle = `rgba(255, 198, 96, ${a.toFixed(3)})`;
+              ctx.fill();
+            }
+          }
+
+          requestAnimationFrame(tick);
+        }
+
+        targetProgress = getScrollProgress();
+        currentProgress = targetProgress;
+        requestAnimationFrame(tick);
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

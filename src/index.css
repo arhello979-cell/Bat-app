@@ -1,0 +1,738 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Chakra Petch', 'Noto Sans Bengali', 'Noto Sans Devanagari', system-ui, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', 'Noto Sans Bengali', 'Noto Sans Devanagari', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Noto Sans Bengali', 'Noto Sans Devanagari', monospace;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: #04070e;
+    color: #f1f5f9;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-sans-body {
+    font-family: var(--font-sans);
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Prevent tall Bengali & Devanagari matras/conjuncts from clipping or distorting under wide tracking */
+  html[lang="bn"] .font-display,
+  html[lang="hi"] .font-display,
+  html[lang="bn"] h1,
+  html[lang="hi"] h1,
+  html[lang="bn"] h2,
+  html[lang="hi"] h2,
+  html[lang="bn"] h3,
+  html[lang="hi"] h3 {
+    line-height: 1.38;
+    letter-spacing: 0.01em;
+  }
+
+  html[lang="bn"] .uppercase,
+  html[lang="hi"] .uppercase {
+    text-transform: none;
+    letter-spacing: 0.02em;
+  }
+
+  html[lang="bn"] p,
+  html[lang="hi"] p {
+    line-height: 1.78;
+  }
+}
+
+@keyframes warpCursorBlink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.stage2-warp-cursor {
+  animation: warpCursorBlink 860ms steps(2, start) infinite;
+}
+
+@keyframes loaderReticleSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.loader-reticle-spin {
+  animation: loaderReticleSpin 22s linear infinite;
+  will-change: transform;
+}
+
+.loader-reticle-spin-reverse {
+  animation: loaderReticleSpin 16s linear infinite reverse;
+  will-change: transform;
+}
+
+/* Stage 4: Scoped B.A.T.S.H.I.E.L.D. Logo Portal Transition */
+.scroll-track {
+  --bg-abyss: #04070e;
+  --bg-storm: #0c1828;
+  --gold-dark: #8a6620;
+  --gold-mid: #e0be6e;
+  --gold-bright: #f5dfa0;
+  --cyan-core: #22f3ff;
+  --amber-arc: #ffbe55;
+  --amber-ember: #f5a623;
+
+  --progress: 0;
+  --s1-opacity: 1;
+  --s1-scale: 1;
+  --s1-blur: none;
+  --s1-vignette-opacity: 0;
+  --s2-opacity: 0;
+  --s2-mist-opacity: 0;
+  --s2-ring-opacity: 0;
+  --s2-ring-scale: 0.68;
+  --s2-q-opacity: 0;
+  --s2-q-scale: 0.92;
+  --s3-opacity: 0;
+  --s3-scale: 1.1;
+  --s3-blur: none;
+  --stage3-hud-opacity: 1;
+  --portal-layer-opacity: 0;
+  --power: 0.25;
+  --float-y: 0px;
+  --laser-opacity: 0;
+  --laser-sweep: 0;
+  --split-x: 0%;
+  --split-rot: 0deg;
+  --portal-opacity: 0;
+  --portal-scale: 0.45;
+  --tunnel-opacity: 0;
+  --camera-zoom: 1;
+  --shield-opacity: 1;
+  --intro-opacity: 1;
+  --stage-opacity: 0;
+  --stage-scale: 0.95;
+
+  position: relative;
+  width: 100%;
+  height: 620vh;
+  overflow-x: clip;
+  background: #04070e;
+}
+
+.scroll-track .portal-viewport {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: pan-y;
+  background: #04070e;
+}
+
+.scroll-track .bridge-stage1-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  opacity: var(--s1-opacity);
+  transform: scale(var(--s1-scale));
+  filter: var(--s1-blur, none);
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+.scroll-track .bridge-stage1-layer.is-hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.scroll-track .bridge-hero-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+  opacity: var(--s1-vignette-opacity, 0);
+  background: radial-gradient(
+    ellipse 62% 54% at 50% 50%,
+    rgba(4, 7, 14, 0) 14%,
+    rgba(4, 7, 14, 0.56) 52%,
+    rgba(4, 7, 14, 0.96) 88%,
+    #04070e 100%
+  );
+  will-change: opacity;
+}
+
+.scroll-track .stage3-base-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 6;
+  opacity: var(--s3-opacity);
+  transform: scale(var(--s3-scale));
+  filter: var(--s3-blur, none);
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+.scroll-track .stage3-base-layer.is-hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.scroll-track .bridge-stage2-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 12;
+  pointer-events: none;
+}
+
+.scroll-track .bridge-stage2-layer.is-hidden {
+  visibility: hidden;
+}
+
+.scroll-track .portal-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 20;
+  padding:
+    max(16px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: var(--portal-layer-opacity);
+  background:
+    radial-gradient(ellipse 85% 65% at 50% 42%, rgba(20, 42, 72, 0.88) 0%, rgba(9, 19, 34, 0.95) 55%, #04070e 100%),
+    linear-gradient(180deg, #04070e 0%, #0c1828 55%, #04070e 100%);
+  will-change: opacity;
+}
+
+.scroll-track .portal-layer.is-hidden {
+  visibility: hidden;
+}
+
+.scroll-track .atmosphere-clouds {
+  position: absolute;
+  inset: -12%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 46% 32% at 24% 28%, rgba(44, 82, 130, 0.36) 0%, transparent 62%),
+    radial-gradient(ellipse 44% 34% at 76% 24%, rgba(36, 72, 118, 0.34) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 26% at 50% 18%, rgba(16, 36, 62, 0.48) 0%, transparent 70%),
+    radial-gradient(circle at 50% 78%, rgba(245, 166, 35, 0.1) 0%, transparent 52%),
+    radial-gradient(circle at 50% 48%, rgba(34, 243, 255, calc(0.06 + var(--power) * 0.12)) 0%, transparent 42%);
+  transform: scale(calc(1 + var(--progress) * 0.08));
+  will-change: transform;
+}
+
+.scroll-track .horizon-glow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 36vh;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(12, 24, 40, 0.35) 50%,
+    rgba(4, 7, 14, 0.94) 100%
+  );
+  opacity: var(--intro-opacity);
+}
+
+.scroll-track #ember-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.scroll-track .corner-control {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  max-width: calc(100vw - 32px);
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  border: 1px solid rgba(224, 190, 110, 0.32);
+  background: rgba(6, 11, 20, 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #f5dfa0;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.scroll-track .corner-control.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.scroll-track .corner-control:hover {
+  border-color: rgba(34, 243, 255, 0.65);
+  background: rgba(12, 24, 40, 0.92);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.scroll-track .corner-control:focus-visible {
+  outline: 2px solid var(--cyan-core);
+  outline-offset: 2px;
+}
+
+.scroll-track .corner-control svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.scroll-track .energy-streams {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 4;
+  opacity: calc(var(--intro-opacity) * (0.55 + var(--power) * 0.45));
+  transform: scale(calc(1 + (1 - var(--intro-opacity)) * 0.14));
+  will-change: opacity, transform;
+}
+
+.scroll-track .energy-arc-flow {
+  stroke-dasharray: 220 90;
+  animation: portalArcFlow 3.2s linear infinite;
+}
+
+.scroll-track .energy-arc-flow--reverse {
+  stroke-dasharray: 180 80;
+  animation: portalArcFlowReverse 2.7s linear infinite;
+}
+
+@keyframes portalArcFlow {
+  from {
+    stroke-dashoffset: 310;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes portalArcFlowReverse {
+  from {
+    stroke-dashoffset: -260;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.scroll-track .portal-tunnel-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 5;
+  opacity: var(--portal-opacity);
+  will-change: opacity, transform;
+}
+
+.scroll-track .portal-core-glow {
+  position: absolute;
+  width: clamp(220px, 32vw, 440px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(34, 243, 255, 0.68) 24%,
+    rgba(224, 190, 110, 0.28) 48%,
+    rgba(12, 24, 40, 0) 74%
+  );
+  transform: scale(var(--portal-scale));
+  will-change: transform;
+}
+
+.scroll-track .portal-rings {
+  position: relative;
+  width: clamp(260px, 38vw, 520px);
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: scale(var(--portal-scale));
+  will-change: transform;
+}
+
+.scroll-track .portal-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(34, 243, 255, 0.8);
+  box-shadow:
+    0 0 28px rgba(34, 243, 255, 0.55),
+    inset 0 0 24px rgba(34, 243, 255, 0.35);
+}
+
+.scroll-track .portal-ring--gold {
+  inset: 9%;
+  border-width: 1.5px;
+  border-color: rgba(245, 223, 160, 0.78);
+  box-shadow: 0 0 20px rgba(224, 190, 110, 0.45);
+}
+
+.scroll-track .portal-ring--inner {
+  inset: 22%;
+  border-width: 2px;
+  border-style: dashed;
+  border-color: rgba(34, 243, 255, 0.75);
+  animation: portalRingSpin 18s linear infinite;
+}
+
+.scroll-track .portal-ring--deep {
+  inset: 38%;
+  border-width: 1.5px;
+  border-color: rgba(255, 190, 85, 0.7);
+  opacity: var(--tunnel-opacity);
+}
+
+.scroll-track .portal-ring--core {
+  inset: 52%;
+  border-width: 1.5px;
+  border-color: rgba(34, 243, 255, 0.9);
+  opacity: var(--tunnel-opacity);
+}
+
+@keyframes portalRingSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.scroll-track .shield-stage {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 48px 0 44px;
+  pointer-events: none;
+}
+
+.scroll-track .core-badge {
+  position: relative;
+  z-index: 16;
+  margin-bottom: clamp(10px, 2dvh, 22px);
+  padding: 8px 20px;
+  border-radius: 9999px;
+  background: rgba(5, 9, 17, 0.88);
+  border: 1px solid rgba(224, 190, 110, 0.36);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(245, 223, 160, 0.14);
+  color: #f4f7fb;
+  font-family: var(--font-sans);
+  font-size: clamp(13px, 1.1vw, 15px);
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  opacity: var(--intro-opacity);
+  transform: translateY(calc((1 - var(--intro-opacity)) * -18px));
+  will-change: opacity, transform;
+}
+
+.scroll-track .shield-camera {
+  position: relative;
+  width: min(72vw, 370px, calc(52dvh * 268 / 320));
+  aspect-ratio: 268 / 320;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: scale(var(--camera-zoom));
+  opacity: var(--shield-opacity);
+  will-change: transform, opacity;
+}
+
+.scroll-track .shield-core-aura {
+  position: absolute;
+  width: 66%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(34, 243, 255, 0.44) 0%,
+    rgba(34, 243, 255, 0.14) 46%,
+    transparent 74%
+  );
+  opacity: calc(var(--intro-opacity) * var(--power));
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.scroll-track .shield-split-group {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  perspective: 1200px;
+  animation: portalShieldFloat 4.2s ease-in-out infinite;
+}
+
+@keyframes portalShieldFloat {
+  0%,
+  100% {
+    transform: translateY(-4px);
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}
+
+.scroll-track .shield-door {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.scroll-track .shield-door--left {
+  transform-origin: left center;
+  transform: translateX(calc(var(--split-x) * -0.68)) rotateY(var(--split-rot));
+}
+
+.scroll-track .shield-door--right {
+  transform-origin: right center;
+  transform: translateX(calc(var(--split-x) * 0.68)) rotateY(calc(var(--split-rot) * -1));
+}
+
+.scroll-track .shield-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
+.scroll-track .shield-img--left {
+  clip-path: inset(0 50% 0 0);
+  transform-origin: left center;
+}
+
+.scroll-track .shield-img--right {
+  clip-path: inset(0 0 0 50%);
+  transform-origin: right center;
+}
+
+.scroll-track .center-laser {
+  position: absolute;
+  left: 50%;
+  top: 2%;
+  bottom: 2%;
+  width: 4px;
+  transform: translateX(-50%) scaleY(var(--laser-sweep));
+  transform-origin: top center;
+  opacity: var(--laser-opacity);
+  pointer-events: none;
+  z-index: 18;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    #ffffff 12%,
+    #22f3ff 50%,
+    #ffffff 88%,
+    transparent 100%
+  );
+  box-shadow:
+    0 0 12px 2px rgba(34, 243, 255, 0.95),
+    0 0 28px 6px rgba(34, 243, 255, 0.6);
+  border-radius: 999px;
+  will-change: transform, opacity;
+}
+
+.scroll-track .scroll-prompt {
+  position: absolute;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%) translateY(calc((1 - var(--intro-opacity)) * 14px));
+  max-width: calc(100% - 32px);
+  z-index: 16;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: rgba(224, 232, 244, 0.84);
+  font-size: clamp(12px, 1.1vw, 13.5px);
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  opacity: var(--intro-opacity);
+  pointer-events: none;
+  will-change: opacity, transform;
+}
+
+.scroll-track .scroll-prompt-arrow {
+  display: inline-block;
+  color: var(--gold-bright);
+  animation: portalNudgeDown 2s ease-in-out infinite;
+}
+
+@keyframes portalNudgeDown {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+.scroll-track .solution-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  opacity: var(--stage-opacity);
+  transform: scale(var(--stage-scale));
+  pointer-events: none;
+  visibility: hidden;
+  will-change: opacity, transform;
+}
+
+.scroll-track .solution-stage:not(.is-active) {
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+
+.scroll-track .solution-stage.is-active {
+  pointer-events: auto;
+  visibility: visible;
+}
+
+/* Custom scrollbar for small-viewport internal reading inside 9-pillar monolith cards */
+.pillar-scroll-body {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(34, 243, 255, 0.35) rgba(8, 14, 26, 0.4);
+}
+
+.pillar-scroll-body::-webkit-scrollbar {
+  width: 5px;
+}
+
+.pillar-scroll-body::-webkit-scrollbar-track {
+  background: rgba(8, 14, 26, 0.4);
+  border-radius: 9999px;
+}
+
+.pillar-scroll-body::-webkit-scrollbar-thumb {
+  background: rgba(34, 243, 255, 0.35);
+  border-radius: 9999px;
+}
+
+.pillar-scroll-body::-webkit-scrollbar-thumb:hover {
+  background: rgba(34, 243, 255, 0.6);
+}
+
+@media (max-width: 680px) {
+  .scroll-track .corner-control {
+    top: max(12px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+    padding: 8px 14px;
+    font-size: 12px;
+  }
+
+  .scroll-track .shield-stage {
+    padding: 44px 0 40px;
+  }
+
+  .scroll-track .shield-camera {
+    width: min(74vw, 310px, calc(50dvh * 268 / 320));
+  }
+
+  .scroll-track .core-badge {
+    padding: 7px 18px;
+    font-size: 13px;
+    margin-bottom: 12px;
+  }
+
+  .scroll-track .scroll-prompt {
+    bottom: max(14px, env(safe-area-inset-bottom));
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .monolith-transition {
+    transition-duration: 0.01ms !important;
+  }
+}

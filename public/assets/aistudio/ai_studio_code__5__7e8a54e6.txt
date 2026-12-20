@@ -1,0 +1,12 @@
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { PanoramaStage } from './components/PanoramaStage';
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <main className="w-full h-dvh overflow-hidden bg-[#07090E] text-[#F1F5F9]">
+        <PanoramaStage />
+      </main>
+    </ErrorBoundary>
+  );
+}

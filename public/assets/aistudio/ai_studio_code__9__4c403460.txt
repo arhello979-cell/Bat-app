@@ -1,0 +1,31 @@
+import { useEffect, useState } from 'react';
+import { SolutionPillarsCarousel } from './components/SolutionPillarsCarousel';
+
+export default function App() {
+  const [isStageActive, setIsStageActive] = useState<boolean>(() => {
+    if (typeof document === 'undefined') return false;
+    const stage = document.getElementById('solution-stage');
+    return stage ? stage.classList.contains('is-active') : true;
+  });
+
+  useEffect(() => {
+    const stage = document.getElementById('solution-stage');
+    if (!stage) {
+      setIsStageActive(true);
+      return;
+    }
+
+    const syncActive = () => {
+      setIsStageActive(stage.classList.contains('is-active'));
+    };
+
+    syncActive();
+
+    const observer = new MutationObserver(syncActive);
+    observer.observe(stage, { attributes: true, attributeFilter: ['class'] });
+
+    return () => observer.disconnect();
+  }, []);
+
+  return <SolutionPillarsCarousel isActive={isStageActive} />;
+}

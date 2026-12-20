@@ -1,0 +1,172 @@
+{
+  "entities": {
+    "JudgeNote": {
+      "title": "JudgeNote",
+      "description": "Science fair judge or visitor evaluation note linked to a B.A.T.S.H.I.E.L.D. exhibit section.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the note author."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the author."
+        },
+        "sectionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Exhibit section identifier."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Short note title."
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200,
+          "description": "Observation or feedback text."
+        },
+        "rating": {
+          "type": "integer",
+          "description": "Clarity or engineering score from 1 to 5."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "authorName",
+        "sectionId",
+        "title",
+        "comment",
+        "rating",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SimulationPreset": {
+      "title": "SimulationPreset",
+      "description": "Saved 3D hardware scenario configuration for Toto or Inverter testing.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "rigType": {
+          "type": "string",
+          "enum": ["toto", "inverter"]
+        },
+        "ambientTempC": {
+          "type": "number"
+        },
+        "faultInjection": {
+          "type": "string",
+          "enum": ["nominal", "overcurrent", "thermal_surge", "gas_vent", "casing_stress"]
+        },
+        "explodedAmount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "label",
+        "rigType",
+        "ambientTempC",
+        "faultInjection",
+        "explodedAmount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedDiagram": {
+      "title": "SavedDiagram",
+      "description": "User-edited or generated layered technical SVG schematic.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "svgContent": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 200000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "prompt",
+        "svgContent",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/judgeNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/JudgeNote" },
+      "description": "Private user-owned science fair judge evaluation notes."
+    },
+    "/simulationPresets/{presetId}": {
+      "schema": { "$ref": "#/entities/SimulationPreset" },
+      "description": "Private user-owned 3D charging hazard simulation presets."
+    },
+    "/savedDiagrams/{diagramId}": {
+      "schema": { "$ref": "#/entities/SavedDiagram" },
+      "description": "Private user-owned layered SVG schematics."
+    }
+  }
+}

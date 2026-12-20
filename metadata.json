@@ -1,0 +1,6 @@
+{
+  "name": "B.A.T.S.H.I.E.L.D. 3D Safety Showcase",
+  "description": "Interactive 3D science fair exhibit demonstrating how B.A.T.S.H.I.E.L.D. protects overnight Toto e-rickshaw and home inverter battery charging through multi-signal sensing, active relay cutoff, and an independent 60°C bi-metallic thermal fail-safe.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
